@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>自立援助ホーム River 時間別業務チェック日報</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f0f4f8;--white:#fff;--primary:#1a5276;
+  --day:#e67e22;--dayL:#fef9e7;
+  --aft:#8e44ad;--aftL:#f3e5f5;
+  --night:#1a237e;--nightL:#e8eaf6;
+  --green:#27ae60;--red:#e74c3c;--warn:#f39c12;
+  --gray:#d5d8dc;--muted:#7f8c8d;--text:#1c2833;
+  --r:12px;--sh:0 2px 8px rgba(0,0,0,.09);
+}
+body{background:var(--bg);font-family:'Hiragino Sans','Meiryo',sans-serif;color:var(--text);min-height:100vh;padding-bottom:110px;}
+#hdr{background:var(--primary);color:#fff;padding:10px 14px;}
+#hdr h1{font-size:14px;font-weight:800;line-height:1.4;margin-bottom:6px;}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+#badge{font-size:10px;background:rgba(255,255,255,.2);padding:3px 8px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+.hf2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;}
+.hf2 label{font-size:10px;color:rgba(255,255,255,.75);font-weight:700;display:block;margin-bottom:2px;}
+.hf2 input{width:100%;background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.4);color:#fff;font-size:14px;padding:6px 8px;border-radius:7px;min-height:38px;font-family:inherit;}
+.hf2 input::placeholder{color:rgba(255,255,255,.5);}
+.hf2 input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);}
+.pw{background:rgba(255,255,255,.2);border-radius:8px;height:6px;overflow:hidden;margin-top:4px;}
+.pf{height:100%;border-radius:8px;background:var(--green);transition:width .4s;}
+.pl{font-size:10px;color:rgba(255,255,255,.85);text-align:right;margin-top:2px;}
+#tabs{display:flex;background:var(--white);border-bottom:2px solid var(--gray);overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#tabs::-webkit-scrollbar{display:none;}
+.tb{flex:0 0 auto;padding:11px 14px;font-size:13px;font-weight:700;color:var(--muted);background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:44px;}
+.tb.on{color:var(--primary);border-bottom-color:var(--primary);}
+.pane{display:none;padding:12px;}
+.pane.on{display:block;}
+/* バナー */
+.done-bn{border-radius:10px;padding:14px;text-align:center;font-size:16px;font-weight:800;margin-bottom:11px;line-height:1.6;display:none;}
+.done-bn.show{display:block;}
+.done-bn.d{background:linear-gradient(135deg,var(--day),#d35400);color:#fff;}
+.done-bn.a{background:linear-gradient(135deg,var(--aft),#6c3483);color:#fff;}
+.done-bn.n{background:linear-gradient(135deg,var(--night),#3949ab);color:#fff;}
+/* エラー */
+.err-box{background:#fff5f5;border:2px solid var(--red);border-radius:10px;padding:11px 13px;margin-bottom:12px;display:none;}
+.err-box.show{display:block;}
+.err-ttl{font-size:13px;font-weight:800;color:var(--red);margin-bottom:7px;}
+.err-it{font-size:12px;color:var(--red);font-weight:700;padding:3px 0;border-bottom:1px solid #fadbd8;}
+.err-it:last-child{border-bottom:none;}
+/* 担当者情報 */
+.info{border-radius:10px;padding:12px;margin-bottom:12px;}
+.info.d{background:var(--dayL);border:2px solid var(--day);}
+.info.a{background:var(--aftL);border:2px solid var(--aft);}
+.info.n{background:var(--nightL);border:2px solid var(--night);}
+.info-t{font-size:13px;font-weight:800;margin-bottom:10px;}
+.info-t.d{color:var(--day);}
+.info-t.a{color:var(--aft);}
+.info-t.n{color:var(--night);}
+.s3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.s3 label{font-size:11px;color:var(--muted);font-weight:700;display:block;margin-bottom:3px;}
+.s3 input,.s3 select{width:100%;border:1.5px solid var(--gray);border-radius:8px;font-size:15px;padding:8px 10px;min-height:44px;background:var(--white);color:var(--text);font-family:inherit;}
+/* セクションタイトル */
+.sec-t{font-size:14px;font-weight:800;padding:9px 13px;background:var(--white);border-radius:10px;margin-bottom:9px;box-shadow:var(--sh);}
+.sec-t.d{border-left:5px solid var(--day);color:var(--day);}
+.sec-t.a{border-left:5px solid var(--aft);color:var(--aft);}
+.sec-t.n{border-left:5px solid var(--night);color:var(--night);}
+/* チェック行 */
+.cr{background:var(--white);border-radius:10px;margin-bottom:7px;padding:11px 11px 9px;box-shadow:var(--sh);border-left:4px solid var(--gray);}
+.cr.done{border-left-color:var(--green);background:#f0faf4;}
+.cr.stamp{border-left-color:var(--warn);}
+.cr.done.stamp{border-left-color:var(--green);}
+.cr.undo{border-left-color:var(--red);background:#fff5f5;}
+.rt{display:flex;align-items:flex-start;gap:9px;}
+.tb2{font-size:12px;font-weight:800;padding:3px 7px;border-radius:6px;white-space:nowrap;min-width:50px;text-align:center;flex-shrink:0;margin-top:2px;}
+.tb2.d{background:var(--dayL);color:var(--day);}
+.tb2.a{background:var(--aftL);color:var(--aft);}
+.tb2.n{background:var(--nightL);color:var(--night);}
+.tb2.e{background:transparent;color:transparent;}
+.tn{flex:1;font-size:14px;font-weight:700;line-height:1.4;padding-top:2px;}
+.ts{font-size:11px;color:var(--warn);font-weight:700;margin-top:2px;}
+.tu{font-size:11px;color:var(--red);font-weight:800;margin-top:3px;display:none;}
+.cb{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--gray);background:var(--white);font-size:22px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.cb.done{background:var(--green);border-color:var(--green);}
+.ri{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.ml{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:2px;display:block;}
+.mi{width:100%;border:1.5px solid var(--gray);border-radius:7px;font-size:14px;padding:7px 9px;min-height:40px;background:#fafafa;color:var(--text);font-family:inherit;}
+.mi:focus{outline:none;border-color:#2e86c1;background:var(--white);}
+/* 巡回 */
+.pat{background:var(--nightL);border:2px solid var(--night);border-radius:10px;padding:12px;margin-bottom:9px;}
+.pat-t{font-size:13px;font-weight:800;color:var(--night);margin-bottom:8px;}
+.pg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;}
+.pg label{font-size:12px;font-weight:800;color:var(--night);display:block;margin-bottom:3px;text-align:center;}
+.ps{width:100%;border:1.5px solid var(--night);border-radius:8px;font-size:14px;padding:8px 6px;min-height:44px;background:var(--white);color:var(--night);font-family:inherit;text-align:center;}
+.ps.ok{background:#d5f5e3;border-color:var(--green);color:#1e8449;font-weight:800;}
+.ps.ng{background:#fadbd8;border-color:var(--red);color:#c0392b;font-weight:800;}
+/* カード */
+.card{background:var(--white);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:12px;overflow:hidden;}
+.ch{padding:10px 15px;font-size:14px;font-weight:800;color:#fff;}
+.ch.d{background:var(--day);}
+.ch.a{background:var(--aft);}
+.ch.n{background:var(--night);}
+.cb2{padding:13px;}
+.fi{margin-bottom:11px;}
+.fi label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:3px;}
+.fi textarea{width:100%;border:1.5px solid #f0d060;border-radius:8px;font-size:15px;padding:9px 11px;min-height:80px;background:#fffef5;color:var(--text);font-family:inherit;resize:vertical;line-height:1.6;}
+.fi textarea:focus{outline:none;border-color:#2e86c1;}
+.fi input[type=text]{width:100%;border:1.5px solid var(--gray);border-radius:8px;font-size:15px;padding:9px 11px;min-height:44px;background:#fafafa;color:var(--text);font-family:inherit;}
+.fi input[type=text]:focus{outline:none;border-color:#2e86c1;}
+/* 月管理 */
+.mi2{background:var(--white);border-radius:10px;padding:10px 13px;margin-bottom:7px;box-shadow:var(--sh);display:flex;align-items:center;justify-content:space-between;}
+.bd{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap;}
+.bdg{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;}
+.bdg.d{background:var(--dayL);color:var(--day);}
+.bdg.a{background:var(--aftL);color:var(--aft);}
+.bdg.n{background:var(--nightL);color:var(--night);}
+/* 共有 */
+.sp{background:var(--aftL);border:2px solid var(--aft);border-radius:10px;padding:12px;margin-bottom:12px;}
+.sp h3{color:#6c3483;font-size:14px;font-weight:800;margin-bottom:6px;}
+.ub{background:var(--white);border:1.5px solid var(--aft);border-radius:8px;padding:9px 11px;font-size:12px;word-break:break-all;color:#333;margin-bottom:9px;min-height:44px;line-height:1.6;}
+/* ボタン */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:11px 14px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;border:none;min-height:48px;font-family:inherit;width:100%;margin-bottom:8px;color:#fff;}
+.btn:active{opacity:.8;}
+.btm{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:2px solid var(--gray);padding:7px 8px;display:flex;gap:4px;z-index:100;}
+.btm .btn{flex:1;font-size:10px;padding:8px 2px;min-height:42px;margin-bottom:0;}
+#toast{position:fixed;bottom:82px;left:50%;transform:translateX(-50%) translateY(16px);background:#1c2833;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:700;opacity:0;transition:all .3s;z-index:200;white-space:nowrap;pointer-events:none;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@media print{
+  #hdr,#tabs,.btm,#toast,.sp{display:none!important;}
+  .pane{display:block!important;padding:0!important;}
+  body{padding-bottom:0;}
+  .pp{page-break-after:always;}
+  .pp:last-child{page-break-after:auto;}
+}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div class="hdr-row">
+    <h1>🏠 自立援助ホーム River<br>時間別業務チェック日報</h1>
+    <span id="badge">⏳ 接続中</span>
+  </div>
+  <div class="hf2">
+    <div><label>📅 記録日</label><input type="date" id="recDate" onchange="onDateCh()"></div>
+    <div><label>🌐 クラウド共有（全端末同期）</label>
+      <div style="background:rgba(255,255,255,.15);border-radius:7px;padding:6px 8px;min-height:38px;display:flex;align-items:center;">
+        <span style="font-size:11px;color:rgba(255,255,255,.9);" id="syncInfo">読込中...</span>
+      </div>
+    </div>
+  </div>
+  <div class="pw"><div class="pf" id="pf" style="width:0%"></div></div>
+  <div class="pl" id="pl">0 / 0 完了</div>
+</div>
+
+<div id="tabs">
+  <button class="tb on" id="tb-day"     onclick="sw('day')">☀️ 日勤</button>
+  <button class="tb"    id="tb-aft"     onclick="sw('aft')">🌇 午後勤</button>
+  <button class="tb"    id="tb-night"   onclick="sw('night')">🌙 夜勤</button>
+  <button class="tb"    id="tb-monthly" onclick="sw('monthly')">📅 月管理</button>
+  <button class="tb"    id="tb-preview" onclick="sw('preview')">📄 プレビュー</button>
+</div>
+
+<!-- 日勤 -->
+<div class="pane on" id="pane-day">
+  <div class="done-bn d" id="done-day">✅ 日勤業務 全項目完了！<br>お疲れ様でした！</div>
+  <div class="err-box" id="err-day"><div class="err-ttl">⚠️ 未入力・未完了項目</div><div id="erl-day"></div></div>
+  <div class="info d">
+    <div class="info-t d">☀️ 日勤（9:00〜18:00）担当者情報</div>
+    <div class="s3">
+      <div><label>👤 担当者名</label><input type="text" id="day-staff" placeholder="氏名" oninput="sched()" onblur="chk('day')"></div>
+      <div><label>🌡 体温</label><input type="text" id="day-temp" placeholder="36.5℃" oninput="sched()" onblur="chk('day')"></div>
+      <div><label>🌤 天気</label>
+        <select id="day-weather" onchange="sched();chk('day')">
+          <option value="">―</option><option>☀️晴れ</option><option>⛅曇り</option><option>🌧雨</option><option>❄️雪</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="sec-t d">☀️ 時間別業務チェックリスト（日勤）</div>
+  <div id="ld"></div>
+  <div class="card">
+    <div class="ch d">☀️ 申し送り・確認事項（日勤）</div>
+    <div class="cb2">
+      <div class="fi"><label>本日の特記事項</label><textarea id="day-tokki" placeholder="本日の特記事項を記入" oninput="sched()"></textarea></div>
+      <div class="fi"><label>次回担当への申し送り</label><textarea id="day-handover" placeholder="申し送り事項を記入" oninput="sched()"></textarea></div>
+      <div class="fi"><label>勤務形態</label><input type="text" id="day-kinmu" placeholder="例：通常勤務" oninput="sched()"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 午後勤 -->
+<div class="pane" id="pane-aft">
+  <div class="done-bn a" id="done-aft">✅ 午後勤業務 全項目完了！<br>お疲れ様でした！</div>
+  <div class="err-box" id="err-aft"><div class="err-ttl">⚠️ 未入力・未完了項目</div><div id="erl-aft"></div></div>
+  <div class="info a">
+    <div class="info-t a">🌇 午後勤（15:00〜18:00）担当者情報</div>
+    <div class="s3">
+      <div><label>👤 担当者名</label><input type="text" id="aft-staff" placeholder="氏名" oninput="sched()" onblur="chk('aft')"></div>
+      <div><label>🌡 体温</label><input type="text" id="aft-temp" placeholder="36.5℃" oninput="sched()" onblur="chk('aft')"></div>
+      <div><label>🌤 天気</label>
+        <select id="aft-weather" onchange="sched();chk('aft')">
+          <option value="">―</option><option>☀️晴れ</option><option>⛅曇り</option><option>🌧雨</option><option>❄️雪</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="sec-t a">🌇 時間別業務チェックリスト（午後勤）</div>
+  <div id="la"></div>
+  <div class="card">
+    <div class="ch a">🌇 申し送り・確認事項（午後勤）</div>
+    <div class="cb2">
+      <div class="fi"><label>本日の特記事項</label><textarea id="aft-tokki" placeholder="本日の特記事項を記入" oninput="sched()"></textarea></div>
+      <div class="fi"><label>次回担当への申し送り</label><textarea id="aft-handover" placeholder="申し送り事項を記入" oninput="sched()"></textarea></div>
+    </div>
+  </div>
+</div>
+
+<!-- 夜勤 -->
+<div class="pane" id="pane-night">
+  <div class="done-bn n" id="done-night">✅ 夜勤業務 全項目完了！<br>お疲れ様でした！</div>
+  <div class="err-box" id="err-night"><div class="err-ttl">⚠️ 未入力・未完了項目</div><div id="erl-night"></div></div>
+  <div class="info n">
+    <div class="info-t n">🌙 夜勤（18:00〜翌9:00）担当者情報</div>
+    <div class="s3">
+      <div><label>👤 担当者名</label><input type="text" id="night-staff" placeholder="氏名" oninput="sched()" onblur="chk('night')"></div>
+      <div><label>🌡 体温</label><input type="text" id="night-temp" placeholder="36.5℃" oninput="sched()" onblur="chk('night')"></div>
+      <div><label>🌤 天気</label>
+        <select id="night-weather" onchange="sched();chk('night')">
+          <option value="">―</option><option>☀️晴れ</option><option>⛅曇り</option><option>🌧雨</option><option>❄️雪</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="sec-t n">🌙 時間別業務チェックリスト（夜勤）</div>
+  <div id="ln"></div>
+  <div class="pat">
+    <div class="pat-t">🌙 23:45 巡回記録（外・二階・一階）</div>
+    <div class="pg">
+      <div><label>外</label><select id="po" class="ps" onchange="upP('po');sched();chk('night')"><option value="">未</option><option value="ok">✅確認</option><option value="ng">❌異常</option></select></div>
+      <div><label>二階</label><select id="p2" class="ps" onchange="upP('p2');sched();chk('night')"><option value="">未</option><option value="ok">✅確認</option><option value="ng">❌異常</option></select></div>
+      <div><label>一階</label><select id="p1" class="ps" onchange="upP('p1');sched();chk('night')"><option value="">未</option><option value="ok">✅確認</option><option value="ng">❌異常</option></select></div>
+    </div>
+    <div style="margin-top:8px;">
+      <label style="display:block;font-size:12px;font-weight:800;color:var(--night);margin-bottom:3px;">⚠️ 異常・特記（あれば記入）</label>
+      <textarea id="pmemo" style="width:100%;border:1.5px solid var(--night);border-radius:8px;font-size:14px;padding:8px 10px;min-height:60px;background:var(--white);font-family:inherit;resize:vertical;" placeholder="異常内容・対応内容を記入" oninput="sched()"></textarea>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch n">🌙 申し送り・確認事項（夜勤）</div>
+    <div class="cb2">
+      <div class="fi"><label>本日の特記事項</label><textarea id="night-tokki" placeholder="本日の特記事項を記入" oninput="sched()"></textarea></div>
+      <div class="fi"><label>次回担当への申し送り</label><textarea id="night-handover" placeholder="申し送り事項を記入" oninput="sched()"></textarea></div>
+    </div>
+  </div>
+</div>
+
+<!-- 月管理 -->
+<div class="pane" id="pane-monthly">
+  <div class="card">
+    <div class="ch" style="background:#c0392b;">📅 月別データ管理</div>
+    <div class="cb2">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:11px;">月を選んで記録一覧の確認・印刷・Excel出力ができます。</p>
+      <div class="fi"><label>対象月を選択</label>
+        <input type="month" id="tMonth" style="width:100%;border:1.5px solid var(--gray);border-radius:8px;font-size:15px;padding:9px 11px;min-height:44px;background:#fafafa;color:var(--text);font-family:inherit;">
+      </div>
+      <button class="btn" style="background:var(--primary);" onclick="loadML()">📋 この月の記録を確認</button>
+      <button class="btn" style="background:#c0392b;" onclick="printM()">🖨️ 月まとめ印刷</button>
+      <button class="btn" style="background:#217346;" onclick="dlExcel()">📊 月まとめExcel出力</button>
+    </div>
+  </div>
+  <div id="mla"></div>
+</div>
+
+<!-- プレビュー -->
+<div class="pane" id="pane-preview">
+  <div class="sp">
+    <h3>🔗 スタッフURL共有</h3>
+    <p style="font-size:12px;color:#6c3483;margin-bottom:8px;">このURLをLINEで送るとどのスマホからでも同じ記録を開いて記入・確認できます。自動保存・10秒ごと自動同期。</p>
+    <div class="ub" id="surl">「URLをコピー」を押してください。</div>
+    <button class="btn" style="background:var(--aft);" onclick="copyUrl()">📋 URLをコピーしてLINEで送る</button>
+  </div>
+  <div class="card">
+    <div class="ch" style="background:var(--primary);">📄 チェック日報プレビュー</div>
+    <div class="cb2" id="prev"></div>
+  </div>
+</div>
+
+<div class="btm">
+  <button class="btn" style="background:var(--green);"   onclick="forceSave()">💾 今すぐ保存</button>
+  <button class="btn" style="background:var(--aft);"     onclick="copyUrl()">🔗 URL共有</button>
+  <button class="btn" style="background:var(--primary);" onclick="allChk()">🔍 チェック</button>
+  <button class="btn" style="background:var(--red);"     onclick="resetTab()">🔄 リセット</button>
+</div>
+<div id="toast"></div>
+<div id="printArea" style="display:none;"></div>
+
+<script>
+// ════════════════════════════════════════
+// JSONbin.io クラウド設定
+// ════════════════════════════════════════
+const API_KEY  = '$2a$10$4qVY7aviLY971Cwpgbo7z.OzEBTsWbqrjm0d/V/uWVi3DIkF81j56';
+const BASE_URL = 'https://api.jsonbin.io/v3/b';
+const HEADERS_GET  = {'X-Master-Key': API_KEY};
+const HEADERS_POST = {'Content-Type':'application/json','X-Master-Key':API_KEY,'X-Bin-Private':'false'};
+
+// ── 固定マスターBIN方式（確実版）──
+// JSONbin.io には「名前で検索」する一覧APIが存在しないため、
+// マスターBINのIDを直接コードに埋め込む。初回のみ自動作成し、
+// 以降は生成されたIDをこのファイル自体に書き込む運用とする。
+//
+// 【重要】MASTER_BIN_ID が空の場合、初回起動時に自動で1つ作成されるが、
+// 端末ごとに別のBINが作られてしまうため、必ず一度だけ作成して
+// 下の MASTER_BIN_ID にIDをコピーし、全端末に配布するファイルを統一すること。
+let MASTER_BIN_ID = '6a52f4c4f5f4af5e2982afc6'; // 固定マスターBIN ID（全端末共通）
+const MASTER_KEY = 'river_master_id_v3';
+
+async function getMasterId(){
+  // コードに固定IDが埋め込まれていればそれを最優先で使う（全端末共通）
+  if(MASTER_BIN_ID) return MASTER_BIN_ID;
+  // 埋め込まれていない場合のみlocalStorageを見る（暫定・端末ローカル限定）
+  return localStorage.getItem(MASTER_KEY)||null;
+}
+async function setMasterId(id){
+  localStorage.setItem(MASTER_KEY, id);
+  MASTER_BIN_ID = id;
+  // 初回作成時は目立つように案内する
+  console.warn('【重要】マスターBINが作成されました。このIDを開発者に伝え、コードに固定してください: '+id);
+  showMasterIdBanner(id);
+}
+
+function showMasterIdBanner(id){
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#c0392b;color:#fff;padding:14px;font-size:13px;z-index:9999;text-align:center;line-height:1.6;';
+  el.innerHTML = `⚠️ 初回セットアップが必要です<br>このIDをスクリーンショットして開発者に送ってください：<br><b style="font-size:15px;user-select:all;">${id}</b>`;
+  document.body.appendChild(el);
+}
+
+// マスターインデックスを読み込む
+async function readMaster(){
+  const id = await getMasterId();
+  if(!id) return null;
+  try{
+    const r = await fetch(`${BASE_URL}/${id}/latest`, {headers: HEADERS_GET});
+    if(r.ok){ const j=await r.json(); return {id, data: j.record}; }
+  }catch(e){}
+  return null;
+}
+
+// マスターインデックスを更新（なければ作成）
+async function writeMaster(indexData){
+  const id = await getMasterId();
+  if(id){
+    try{
+      const r = await fetch(`${BASE_URL}/${id}`, {
+        method:'PUT', headers: HEADERS_POST, body: JSON.stringify(indexData)
+      });
+      if(r.ok) return true;
+    }catch(e){}
+  }
+  // 新規作成（固定IDがまだ無い初回のみ実行される）
+  try{
+    const r = await fetch(BASE_URL, {
+      method:'POST',
+      headers:{...HEADERS_POST, 'X-Bin-Name':'river_master_v3'},
+      body: JSON.stringify(indexData)
+    });
+    if(r.ok){
+      const j=await r.json();
+      const newId = j.metadata?.id;
+      if(newId){ await setMasterId(newId); return true; }
+    }
+  }catch(e){}
+  return false;
+}
+
+// ── データBIN：1日分のデータを保存・読込 ──
+async function cloudSave(date, data){
+  try{
+    // マスターインデックスを取得
+    let master = await readMaster();
+    let index  = master?.data || {};
+    let binId  = index[date] || localStorage.getItem('bid_'+date) || null;
+
+    if(binId){
+      // 既存BINを更新
+      const r = await fetch(`${BASE_URL}/${binId}`, {
+        method:'PUT', headers: HEADERS_POST, body: JSON.stringify(data)
+      });
+      if(r.ok){
+        localStorage.setItem('bid_'+date, binId);
+        setBadge('✅ '+nowTs(), 'rgba(39,174,96,.4)');
+        return true;
+      }
+    }
+
+    // 新規BIN作成
+    const r2 = await fetch(BASE_URL, {
+      method:'POST',
+      headers:{...HEADERS_POST, 'X-Bin-Name':'river_'+date},
+      body: JSON.stringify(data)
+    });
+    if(r2.ok){
+      const j  = await r2.json();
+      binId    = j.metadata?.id;
+      if(binId){
+        localStorage.setItem('bid_'+date, binId);
+        index[date] = binId;
+        await writeMaster(index);
+        setBadge('✅ '+nowTs(), 'rgba(39,174,96,.4)');
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
+
+async function cloudLoad(date){
+  try{
+    // マスターインデックスから検索（最も確実・全端末共通）
+    const master = await readMaster();
+    let binId = master?.data?.[date] || null;
+
+    // マスターに無ければ端末キャッシュを確認（自分が直前に保存した場合の保険）
+    if(!binId) binId = localStorage.getItem('bid_'+date)||null;
+
+    if(binId){
+      localStorage.setItem('bid_'+date, binId);
+      const r = await fetch(`${BASE_URL}/${binId}/latest`, {headers: HEADERS_GET});
+      if(r.ok){ const j=await r.json(); return j.record||null; }
+    }
+  }catch(e){}
+  return null;
+}
+
+// ════════════════════════════════════════
+// 業務データ
+// ════════════════════════════════════════
+const DT = [
+  {t:'9:00',  k:'日報チェック',           s:'※打刻',  st:true,  r:true},
+  {t:'',      k:'買い出し（必要に応じて）', s:'',                 r:false},
+  {t:'11:00', k:'昼食準備',               s:'',                 r:true},
+  {t:'12:00', k:'昼食',                   s:'',                 r:true},
+  {t:'',      k:'片付け',                  s:'',                 r:true},
+  {t:'13:00', k:'休憩',                   s:'',                 r:true},
+  {t:'14:00', k:'巡回',                   s:'',                 r:true},
+  {t:'15:00', k:'（記録・自由記入）',       s:'',                 r:false},
+  {t:'16:00', k:'夕食準備',               s:'',                 r:true},
+  {t:'17:00', k:'夕食',                   s:'',                 r:true},
+  {t:'18:00', k:'退勤',                   s:'※打刻',  st:true,  r:true},
+];
+const AT = [
+  {t:'15:00', k:'出勤・日報チェック',       s:'※打刻',  st:true,  r:true},
+  {t:'',      k:'（記録・自由記入）',        s:'',                 r:false},
+  {t:'16:00', k:'夕食準備',                s:'',                 r:true},
+  {t:'17:00', k:'夕食',                    s:'',                 r:true},
+  {t:'',      k:'片付け',                  s:'',                 r:true},
+  {t:'18:00', k:'夜勤者への引き継ぎ・退勤', s:'※打刻',  st:true,  r:true},
+];
+const NT = [
+  {t:'18:00', k:'日報チェック、学校連絡の有無', s:'※打刻',          st:true, r:true},
+  {t:'',      k:'全部屋掃除機、夕食準備',       s:'',                        r:true},
+  {t:'19:00', k:'夕食、片付け、入浴促し',       s:'',                        r:true},
+  {t:'20:00', k:'風呂掃除',                    s:'',                        r:true},
+  {t:'21:00', k:'日報記入',                    s:'',                        r:true},
+  {t:'22:00', k:'（記録・自由記入）',           s:'',                        r:false},
+  {t:'23:00', k:'休憩',                        s:'※打刻なし',               r:true},
+  {t:'23:45', k:'巡回（外・二階・一階）',       s:'※下の巡回記録に記入',      r:true},
+  {t:'6:00',  k:'起床・朝食準備',              s:'',                        r:true},
+  {t:'7:00',  k:'朝食、玄関掃除',              s:'',                        r:true},
+  {t:'',      k:'一階掃除※クイックルワイパー',  s:'',                        r:true},
+  {t:'',      k:'二階掃除※クイックルワイパー',  s:'',                        r:true},
+  {t:'',      k:'庭の草引き、落ち葉拾い',       s:'',                        r:false},
+  {t:'',      k:'駐車場掃除',                  s:'',                        r:false},
+  {t:'8:00',  k:'送り出し',                    s:'',                        r:true},
+  {t:'',      k:'日報記入、炊飯器二合洗米予約17:40', s:'',                   r:true},
+  {t:'9:00',  k:'終了',                        s:'※打刻',          st:true, r:true},
+];
+const TASKS = {day:DT, aft:AT, night:NT};
+const SLBL  = {day:'☀️ 日勤（9:00〜18:00）', aft:'🌇 午後勤（15:00〜18:00）', night:'🌙 夜勤（18:00〜翌9:00）'};
+const SCLS  = {day:'d', aft:'a', night:'n'};
+
+// ════════════════════════════════════════
+// 状態
+// ════════════════════════════════════════
+let checks = {day:{}, aft:{}, night:{}};
+let saveTimer=null, reloadTimer=null, isSaving=false, lastSaved='', curTab='day';
+
+// ════════════════════════════════════════
+// ユーティリティ
+// ════════════════════════════════════════
+function nowTs(){ return new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function gv(id){ return document.getElementById(id)?.value||''; }
+function sv(id,v){ const e=document.getElementById(id); if(e) e.value=v||''; }
+function setBadge(msg,col){ const e=document.getElementById('badge'); if(e){e.textContent=msg;if(col)e.style.background=col;} }
+function setSI(msg){ const e=document.getElementById('syncInfo'); if(e) e.textContent=msg; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+
+// ════════════════════════════════════════
+// 初期化
+// ════════════════════════════════════════
+window.onload = async () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('recDate').value = today;
+  document.getElementById('tMonth').value  = today.slice(0,7);
+  build('day',   DT, 'ld');
+  build('aft',   AT, 'la');
+  build('night', NT, 'ln');
+  const p = new URLSearchParams(window.location.search);
+  if(p.get('date')) document.getElementById('recDate').value = p.get('date');
+  await load(true);
+  // 10秒ごと自動リロード（入力中フィールド以外を更新）
+  reloadTimer = setInterval(async()=>{
+    if(isSaving) return;
+    const date = gv('recDate');
+    const remote = await cloudLoad(date);
+    if(remote && remote.updatedAt && (!lastSaved || remote.updatedAt > lastSaved)){
+      applyDataSoft(remote);
+      lastSaved = remote.updatedAt;
+      setBadge('🔄 '+nowTs(),'rgba(39,174,96,.4)');
+    }
+  }, 10000);
+};
+
+// ════════════════════════════════════════
+// チェックリスト構築
+// ════════════════════════════════════════
+function build(shift, tasks, cid){
+  const c=document.getElementById(cid); c.innerHTML='';
+  tasks.forEach((t,i)=>{
+    if(!t.k&&!t.t) return;
+    const cls = !t.t?'e':SCLS[shift];
+    const d=document.createElement('div');
+    d.className='cr'+(t.st?' stamp':'');
+    d.id=shift+'-r-'+i;
+    d.innerHTML=`
+      <div class="rt">
+        <div class="tb2 ${cls}">${t.t||'　'}</div>
+        <div style="flex:1">
+          <div class="tn">${t.k}</div>
+          ${t.s?`<div class="ts">${t.s}</div>`:''}
+          ${t.r?`<div class="tu" id="${shift}-u-${i}">⚠️ 未完了</div>`:''}
+        </div>
+        <button class="cb" id="${shift}-b-${i}" onclick="tog('${shift}',${i})">☐</button>
+      </div>
+      <div class="ri">
+        <div><span class="ml">📝 メモ・記録</span><input type="text" class="mi" id="${shift}-m-${i}" placeholder="メモ・記録" oninput="sched()"></div>
+        <div><span class="ml">⚠️ 備考</span><input type="text" class="mi" id="${shift}-bk-${i}" placeholder="備考・注意事項" oninput="sched()"></div>
+      </div>`;
+    c.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════
+// タブ切替
+// ════════════════════════════════════════
+function sw(name){
+  curTab=name;
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.getElementById('tb-'+name).classList.add('on');
+  document.getElementById('pane-'+name).classList.add('on');
+  if(name==='preview') buildPrev();
+  if(['day','aft','night'].includes(name)) chk(name);
+}
+
+// ════════════════════════════════════════
+// チェック操作
+// ════════════════════════════════════════
+function tog(shift,idx){
+  checks[shift][idx]=!checks[shift][idx];
+  applyUI(shift,idx);
+  updProg();
+  chk(shift);
+  forceSave();
+}
+function applyUI(shift,idx){
+  const done=!!checks[shift][idx];
+  const row=document.getElementById(shift+'-r-'+idx);
+  const btn=document.getElementById(shift+'-b-'+idx);
+  const und=document.getElementById(shift+'-u-'+idx);
+  if(row){row.classList.toggle('done',done);if(done)row.classList.remove('undo');}
+  if(btn){btn.classList.toggle('done',done);btn.textContent=done?'✅':'☐';}
+  if(und&&done) und.style.display='none';
+}
+function upP(id){ const e=document.getElementById(id); if(!e)return; e.className='ps'; if(e.value==='ok')e.classList.add('ok'); else if(e.value==='ng')e.classList.add('ng'); }
+function updProg(){
+  let tot=0,dn=0;
+  ['day','aft','night'].forEach(s=>{ TASKS[s].forEach((t,i)=>{ if(!t.r||(!t.k&&!t.t))return; tot++; if(checks[s][i])dn++; }); });
+  const pct=tot>0?Math.round(dn/tot*100):0;
+  document.getElementById('pf').style.width=pct+'%';
+  document.getElementById('pl').textContent=dn+' / '+tot+' 完了（'+pct+'%）';
+}
+
+// ════════════════════════════════════════
+// 未入力チェック
+// ════════════════════════════════════════
+function chk(shift){
+  const errs=[];
+  if(!gv(shift+'-staff'))errs.push('担当者名が未入力です');
+  if(!gv(shift+'-temp')) errs.push('体温が未入力です');
+  if(!gv(shift+'-weather'))errs.push('天気が未入力です');
+  TASKS[shift].forEach((t,i)=>{
+    if(!t.r||(!t.k&&!t.t))return;
+    const done=!!checks[shift][i];
+    const row=document.getElementById(shift+'-r-'+i);
+    const und=document.getElementById(shift+'-u-'+i);
+    if(!done){errs.push('「'+(t.t?t.t+' ':'')+t.k+'」が未完了');if(row)row.classList.add('undo');if(und)und.style.display='block';}
+    else{if(row)row.classList.remove('undo');if(und)und.style.display='none';}
+  });
+  if(shift==='night'){
+    if(!gv('po'))errs.push('巡回「外」が未記録');
+    if(!gv('p2'))errs.push('巡回「二階」が未記録');
+    if(!gv('p1'))errs.push('巡回「一階」が未記録');
+  }
+  const eb=document.getElementById('err-'+shift);
+  const el=document.getElementById('erl-'+shift);
+  const db=document.getElementById('done-'+shift);
+  if(errs.length>0){eb.classList.add('show');el.innerHTML=errs.map(e=>`<div class="err-it">🔴 ${e}</div>`).join('');}
+  else{eb.classList.remove('show');el.innerHTML='';}
+  const allR=TASKS[shift].filter(t=>t.r&&(t.k||t.t)).every((_,i)=>checks[shift][i]);
+  const hasI=gv(shift+'-staff')&&gv(shift+'-temp')&&gv(shift+'-weather');
+  const nOk =shift!=='night'||(gv('po')&&gv('p2')&&gv('p1'));
+  db.classList.toggle('show',allR&&!!hasI&&nOk);
+}
+function allChk(){['day','aft','night'].forEach(s=>chk(s));toast('🔍 チェック完了');}
+
+// ════════════════════════════════════════
+// データ収集
+// ════════════════════════════════════════
+function collect(){
+  const memos={day:{},aft:{},night:{}};
+  ['day','aft','night'].forEach(s=>{
+    TASKS[s].forEach((t,i)=>{ if(!t.k&&!t.t)return; memos[s][i]={memo:gv(s+'-m-'+i),biko:gv(s+'-bk-'+i)}; });
+  });
+  return {
+    date:gv('recDate'), updatedAt:new Date().toISOString(),
+    checks:JSON.parse(JSON.stringify(checks)), memos,
+    dayStaff:gv('day-staff'),  dayTemp:gv('day-temp'),   dayWeather:gv('day-weather'),
+    dayTokki:gv('day-tokki'),  dayHandover:gv('day-handover'), dayKinmu:gv('day-kinmu'),
+    aftStaff:gv('aft-staff'),  aftTemp:gv('aft-temp'),   aftWeather:gv('aft-weather'),
+    aftTokki:gv('aft-tokki'),  aftHandover:gv('aft-handover'),
+    nightStaff:gv('night-staff'),nightTemp:gv('night-temp'),nightWeather:gv('night-weather'),
+    nightTokki:gv('night-tokki'),nightHandover:gv('night-handover'),
+    patrolOut:gv('po'), patrol2f:gv('p2'), patrol1f:gv('p1'), patrolMemo:gv('pmemo'),
+  };
+}
+
+// ════════════════════════════════════════
+// データ適用（全上書き）
+// ════════════════════════════════════════
+function applyFull(data){
+  sv('day-staff',data.dayStaff);   sv('day-temp',data.dayTemp);     sv('day-weather',data.dayWeather);
+  sv('day-tokki',data.dayTokki);   sv('day-handover',data.dayHandover); sv('day-kinmu',data.dayKinmu);
+  sv('aft-staff',data.aftStaff);   sv('aft-temp',data.aftTemp);     sv('aft-weather',data.aftWeather);
+  sv('aft-tokki',data.aftTokki);   sv('aft-handover',data.aftHandover);
+  sv('night-staff',data.nightStaff);sv('night-temp',data.nightTemp);sv('night-weather',data.nightWeather);
+  sv('night-tokki',data.nightTokki);sv('night-handover',data.nightHandover);
+  sv('po',data.patrolOut); sv('p2',data.patrol2f); sv('p1',data.patrol1f); sv('pmemo',data.patrolMemo);
+  ['po','p2','p1'].forEach(upP);
+  checks={day:{},aft:{},night:{}};
+  ['day','aft','night'].forEach(s=>{
+    if(data.checks?.[s])Object.assign(checks[s],data.checks[s]);
+    TASKS[s].forEach((t,i)=>{ if(t.k||t.t){applyUI(s,i);} });
+    const m=data.memos?.[s]||{};
+    Object.entries(m).forEach(([i,v])=>{ sv(s+'-m-'+i,v.memo); sv(s+'-bk-'+i,v.biko); });
+    chk(s);
+  });
+  updProg();
+}
+
+// データ適用（入力中フィールドは上書きしない）
+function applyDataSoft(data){
+  const act=document.activeElement;
+  const set=(id,v)=>{ const e=document.getElementById(id); if(e&&e!==act)e.value=v||''; };
+  set('day-staff',data.dayStaff);   set('day-temp',data.dayTemp);     set('day-weather',data.dayWeather);
+  set('day-tokki',data.dayTokki);   set('day-handover',data.dayHandover); set('day-kinmu',data.dayKinmu);
+  set('aft-staff',data.aftStaff);   set('aft-temp',data.aftTemp);     set('aft-weather',data.aftWeather);
+  set('aft-tokki',data.aftTokki);   set('aft-handover',data.aftHandover);
+  set('night-staff',data.nightStaff);set('night-temp',data.nightTemp);set('night-weather',data.nightWeather);
+  set('night-tokki',data.nightTokki);set('night-handover',data.nightHandover);
+  set('po',data.patrolOut); set('p2',data.patrol2f); set('p1',data.patrol1f); set('pmemo',data.patrolMemo);
+  ['po','p2','p1'].forEach(upP);
+  ['day','aft','night'].forEach(s=>{
+    TASKS[s].forEach((t,i)=>{
+      if(!t.k&&!t.t)return;
+      if(data.checks?.[s]?.[i]!==undefined&&checks[s][i]!==data.checks[s][i]){
+        checks[s][i]=data.checks[s][i]; applyUI(s,i);
+      }
+      const m=data.memos?.[s]?.[i]||{};
+      set(s+'-m-'+i,m.memo); set(s+'-bk-'+i,m.biko);
+    });
+    chk(s);
+  });
+  updProg();
+}
+
+function clearAll(){
+  checks={day:{},aft:{},night:{}};
+  ['day','aft','night'].forEach(s=>{
+    TASKS[s].forEach((t,i)=>{
+      if(!t.k&&!t.t)return;
+      applyUI(s,i);
+      sv(s+'-m-'+i,''); sv(s+'-bk-'+i,'');
+    });
+    document.getElementById('done-'+s)?.classList.remove('show');
+    document.getElementById('err-'+s)?.classList.remove('show');
+  });
+  ['day-staff','day-temp','day-weather','day-tokki','day-handover','day-kinmu',
+   'aft-staff','aft-temp','aft-weather','aft-tokki','aft-handover',
+   'night-staff','night-temp','night-weather','night-tokki','night-handover',
+   'po','p2','p1','pmemo'].forEach(id=>sv(id,''));
+  ['po','p2','p1'].forEach(upP);
+  updProg();
+}
+
+// ════════════════════════════════════════
+// 保存・読込
+// ════════════════════════════════════════
+async function forceSave(){
+  if(isSaving)return;
+  isSaving=true;
+  const data=collect();
+  setBadge('⏳ 保存中...','rgba(243,156,18,.5)');
+  const ok = await cloudSave(data.date, data);
+  if(ok){
+    lastSaved=data.updatedAt;
+    setSI('最終保存：'+nowTs()+'　10秒ごと自動更新');
+    toast('✅ 保存しました（全端末に反映）');
+  } else {
+    // localStorageにフォールバック保存
+    try{ localStorage.setItem('cl_'+data.date, JSON.stringify(data)); }catch(e){}
+    setBadge('💾 端末保存');
+    setSI('クラウドに接続できません（端末に保存）');
+    toast('💾 端末に保存しました');
+  }
+  isSaving=false;
+}
+
+function sched(){
+  if(saveTimer)clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>forceSave(),2000);
+}
+
+async function load(showMsg){
+  const date=gv('recDate');
+  setBadge('⏳ 読込中');
+  setSI('データを読み込んでいます...');
+  let loaded = await cloudLoad(date);
+  if(!loaded){ try{ const r=localStorage.getItem('cl_'+date); if(r)loaded=JSON.parse(r); }catch(e){} }
+  if(loaded){
+    applyFull(loaded);
+    lastSaved=loaded.updatedAt||'';
+    setBadge('✅ '+nowTs(),'rgba(39,174,96,.4)');
+    setSI('最終保存：'+(loaded.updatedAt?new Date(loaded.updatedAt).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'―'));
+    if(showMsg)toast('🌐 読み込みました');
+  }else{
+    clearAll();
+    setBadge('📋 新規');
+    setSI('新しいチェック票を開始します');
+    if(showMsg)toast('📋 新しいチェック票を開始します');
+  }
+}
+
+async function onDateCh(){ await load(true); }
+
+// ════════════════════════════════════════
+// URL共有
+// ════════════════════════════════════════
+function copyUrl(){
+  const date=gv('recDate');
+  if(!date){toast('日付を設定してください');return;}
+  const url=window.location.href.split('?')[0]+'?date='+date;
+  document.getElementById('surl').textContent=url;
+  navigator.clipboard?.writeText(url).then(()=>toast('📋 URLをコピーしました。LINEで送ってください。')).catch(()=>prompt('URLをコピーしてLINEで送ってください:',url));
+}
+
+// ════════════════════════════════════════
+// リセット
+// ════════════════════════════════════════
+function resetTab(){
+  if(!['day','aft','night'].includes(curTab)){toast('チェックタブで操作してください');return;}
+  if(!confirm(SLBL[curTab]+'のチェックをリセットしますか？'))return;
+  const s=curTab;
+  checks[s]={};
+  TASKS[s].forEach((t,i)=>{ if(!t.k&&!t.t)return; applyUI(s,i); sv(s+'-m-'+i,''); sv(s+'-bk-'+i,''); });
+  document.getElementById('done-'+s)?.classList.remove('show');
+  chk(s); updProg(); forceSave(); toast('🔄 リセットしました');
+}
+
+// ════════════════════════════════════════
+// 月管理
+// ════════════════════════════════════════
+// 月間の全日付データを効率よく取得（マスターBINを1回だけ読み込んで使い回す）
+async function loadMonthData(ym){
+  const days=new Date(parseInt(ym.slice(0,4)),parseInt(ym.slice(5,7)),0).getDate();
+  const found=[];
+  const master = await readMaster();
+  const index = master?.data || {};
+  for(let d=1;d<=days;d++){
+    const dd=ym+'-'+String(d).padStart(2,'0');
+    let it=null;
+    const binId = index[dd] || localStorage.getItem('bid_'+dd) || null;
+    if(binId){
+      try{
+        const r = await fetch(`${BASE_URL}/${binId}/latest`, {headers: HEADERS_GET});
+        if(r.ok){ const j=await r.json(); it=j.record||null; }
+      }catch(e){}
+    }
+    if(!it){try{const r=localStorage.getItem('cl_'+dd);if(r)it=JSON.parse(r);}catch(e){}}
+    if(it)found.push({date:dd,data:it});
+  }
+  return found;
+}
+
+async function loadML(){
+  const ym=gv('tMonth'); if(!ym){toast('対象月を選択してください');return;}
+  const ymL=ym.replace('-','年')+'月';
+  const area=document.getElementById('mla');
+  area.innerHTML='<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px;">⏳ データを取得中...</div>';
+  const found = await loadMonthData(ym);
+  if(found.length===0){area.innerHTML=`<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">📭 ${ymL}の保存データがありません</div>`;return;}
+  let html=`<div class="card"><div class="ch" style="background:#c0392b">📅 ${ymL}の記録（${found.length}日分）</div><div class="cb2">`;
+  found.forEach(({date:dd,data:it})=>{
+    const ds=new Date(dd+'T00:00:00').toLocaleDateString('ja-JP',{month:'numeric',day:'numeric',weekday:'short'});
+    const cnt=s=>TASKS[s].filter((t,i)=>t.r&&(t.k||t.t)&&it.checks?.[s]?.[i]).length;
+    const req=s=>TASKS[s].filter(t=>t.r&&(t.k||t.t)).length;
+    html+=`<div class="mi2">
+      <div style="flex:1"><div style="font-size:13px;font-weight:800">${ds}</div>
+      <div class="bd">
+        <span class="bdg d">☀️ ${cnt('day')}/${req('day')} ${it.dayStaff||''}</span>
+        <span class="bdg a">🌇 ${cnt('aft')}/${req('aft')} ${it.aftStaff||''}</span>
+        <span class="bdg n">🌙 ${cnt('night')}/${req('night')} ${it.nightStaff||''}</span>
+      </div></div>
+      <button onclick="jtd('${dd}')" style="padding:6px 12px;font-size:11px;font-weight:800;background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;cursor:pointer;">開く</button>
+    </div>`;
+  });
+  html+='</div></div>';
+  area.innerHTML=html;
+}
+async function jtd(date){ document.getElementById('recDate').value=date; await load(true); sw('day'); }
+
+// ════════════════════════════════════════
+// 印刷
+// ════════════════════════════════════════
+function pv2(v){ return v==='ok'?'✅確認':v==='ng'?'❌異常':'―'; }
+const SC={day:'#e67e22',aft:'#8e44ad',night:'#1a237e'};
+
+function buildDayHtml(dd,it){
+  const ds=new Date(dd+'T00:00:00').toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+  let h=`<div class="pp" style="padding:14px;font-family:'Hiragino Sans','Meiryo',sans-serif;">
+    <div style="text-align:center;margin-bottom:10px;border-bottom:2px solid #1a5276;padding-bottom:7px">
+      <div style="font-size:16px;font-weight:900;color:#1a5276">自立援助ホーム River 時間別業務チェック日報</div>
+      <div style="font-size:13px;color:#555;margin-top:3px">${ds}</div>
+    </div>`;
+  ['day','aft','night'].forEach(s=>{
+    const sk=s+'Staff',tk=s+'Temp',wk=s+'Weather',tok=s+'Tokki',hk=s+'Handover';
+    h+=`<div style="padding:5px 9px;font-size:12px;font-weight:800;color:#fff;background:${SC[s]};margin:8px 0 5px;border-radius:5px">■ ${SLBL[s]}　担当：${it[sk]||'―'}　体温：${it[tk]||'―'}　天気：${it[wk]||'―'}</div>`;
+    h+=`<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:5px"><thead><tr>`;
+    ['時刻','業務内容','完了','メモ・記録','備考'].forEach(x=>{ h+=`<th style="border:1px solid #555;padding:3px 4px;background:#eaf2fb;text-align:center">${x}</th>`; });
+    h+='</tr></thead><tbody>';
+    TASKS[s].filter(t=>t.k||t.t).forEach(t=>{
+      const i=TASKS[s].indexOf(t);
+      const done=!!(it.checks?.[s]?.[i]);
+      const m=it.memos?.[s]?.[i]||{};
+      h+=`<tr style="background:${t.r&&!done?'#fff5f5':''}">
+        <td style="border:1px solid #555;padding:3px 4px;text-align:center;white-space:nowrap;font-weight:700">${t.t||''}</td>
+        <td style="border:1px solid #555;padding:3px 4px">${t.k}${t.s?` <span style="font-size:9px;color:#e67e22">${t.s}</span>`:''}</td>
+        <td style="border:1px solid #555;padding:3px 4px;text-align:center">${done?'✅':'☐'}</td>
+        <td style="border:1px solid #555;padding:3px 4px">${m.memo||''}</td>
+        <td style="border:1px solid #555;padding:3px 4px">${m.biko||''}</td>
+      </tr>`;
+    });
+    h+='</tbody></table>';
+    if(s==='night'){
+      h+=`<div style="background:#e8eaf6;border:1px solid #1a237e;border-radius:5px;padding:5px 8px;font-size:11px;margin-bottom:5px">
+        <b style="color:#1a237e">🌙 23:45 巡回</b>　外：${pv2(it.patrolOut)}　二階：${pv2(it.patrol2f)}　一階：${pv2(it.patrol1f)}
+        ${it.patrolMemo?`<br>異常詳細：${it.patrolMemo}`:''}
+      </div>`;
+    }
+    h+=`<p style="font-size:11px;margin-bottom:2px"><b>特記：</b>${it[tok]||'なし'}</p>`;
+    h+=`<p style="font-size:11px;margin-bottom:6px"><b>申し送り：</b>${it[hk]||'なし'}</p>`;
+  });
+  h+='</div>';
+  return h;
+}
+
+async function printM(){
+  const ym=gv('tMonth'); if(!ym){toast('対象月を選択してください');return;}
+  toast('⏳ データを取得中...');
+  const found = await loadMonthData(ym);
+  if(found.length===0){toast('📭 この月の保存データがありません');return;}
+  const pa=document.getElementById('printArea');
+  pa.innerHTML=found.map(({date:dd,data:it})=>buildDayHtml(dd,it)).join('');
+  pa.style.display='block';
+  setTimeout(()=>{ window.print(); setTimeout(()=>{ pa.style.display='none'; pa.innerHTML=''; },1000); },300);
+}
+
+// ════════════════════════════════════════
+// Excel出力
+// ════════════════════════════════════════
+function buildXlsRows(it, s){
+  const sk=s+'Staff',tk=s+'Temp',wk=s+'Weather',tok=s+'Tokki',hk=s+'Handover';
+  const ds=it.date?new Date(it.date+'T00:00:00').toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'';
+  const rows=[
+    [`自立援助ホーム River 時間別業務チェック日報　${SLBL[s]}`],
+    ['記録日',ds,'担当者名',it[sk]||'','天気',it[wk]||''],
+    ['記録者体温',it[tk]||''],
+    [],['■ 時間別業務チェックリスト'],
+    ['時刻','業務内容','完了','メモ・記録','備考・注意事項'],
+  ];
+  TASKS[s].forEach((t,i)=>{
+    if(!t.k&&!t.t)return;
+    rows.push([t.t||'',t.k+(t.s?'　'+t.s:''),it.checks?.[s]?.[i]?'✅':'☐',it.memos?.[s]?.[i]?.memo||'',it.memos?.[s]?.[i]?.biko||'']);
+  });
+  if(s==='night'){
+    rows.push([],[`■ 23:45 巡回記録`],[`外：${pv2(it.patrolOut)}`,`二階：${pv2(it.patrol2f)}`,`一階：${pv2(it.patrol1f)}`]);
+    if(it.patrolMemo)rows.push(['異常詳細',it.patrolMemo]);
+  }
+  rows.push([],[],['■ 申し送り・確認事項'],['本日の特記事項',it[tok]||''],['次回担当への申し送り',it[hk]||'']);
+  if(s==='day')rows.push(['勤務形態',it.dayKinmu||'']);
+  return rows;
+}
+
+async function dlExcel(){
+  if(typeof XLSX==='undefined'){toast('⏳ Excelライブラリ読み込み中...');return;}
+  const ym=gv('tMonth'); if(!ym){toast('対象月を選択してください');return;}
+  const ymL=ym.replace('-','年')+'月';
+  toast('⏳ データを取得中...');
+  const found = await loadMonthData(ym);
+  if(found.length===0){toast('📭 この月の保存データがありません');return;}
+  const wb=XLSX.utils.book_new();
+  found.forEach(({date:dd,data:it})=>{
+    const lbl=dd.slice(5);
+    ['day','aft','night'].forEach(s=>{
+      const sn={'day':'日勤','aft':'午後勤','night':'夜勤'}[s]+'_'+lbl;
+      if(wb.SheetNames.includes(sn))return;
+      const ws=XLSX.utils.aoa_to_sheet(buildXlsRows(it,s));
+      ws['!cols']=[{wch:10},{wch:36},{wch:6},{wch:30},{wch:30}];
+      ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:4}}];
+      XLSX.utils.book_append_sheet(wb,ws,sn);
+    });
+  });
+  XLSX.writeFile(wb,`チェック日報_${ymL}.xlsx`);
+  toast(`📊 ${ymL}（${found.length}日分）を出力しました`);
+}
+
+// ════════════════════════════════════════
+// プレビュー
+// ════════════════════════════════════════
+function buildPrev(){
+  const date=gv('recDate');
+  const ds=date?new Date(date+'T00:00:00').toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'}):'';
+  let h=`<div style="text-align:center;margin-bottom:12px"><div style="font-size:17px;font-weight:900;color:var(--primary)">自立援助ホーム River 時間別業務チェック日報</div><div style="color:#555;font-size:12px;margin-top:3px">${ds}</div></div>`;
+  ['day','aft','night'].forEach(s=>{
+    const sk=s+'Staff',tk=s+'Temp',wk=s+'Weather',tok=s+'Tokki',hk=s+'Handover';
+    h+=`<div style="padding:6px 11px;border-radius:6px;font-size:13px;font-weight:800;margin:11px 0 6px;color:#fff;background:${SC[s]}">■ ${SLBL[s]}　担当：${gv(s+'-staff')||'未記入'}　体温：${gv(s+'-temp')||'―'}　天気：${gv(s+'-weather')||'―'}</div>`;
+    h+=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11px"><thead><tr>`;
+    ['時刻','業務内容','完了','メモ','備考'].forEach(x=>{ h+=`<th style="border:1px solid #333;padding:4px 5px;background:#e8f4f8;font-weight:800;text-align:center">${x}</th>`; });
+    h+='</tr></thead><tbody>';
+    TASKS[s].filter(t=>t.k||t.t).forEach(t=>{
+      const i=TASKS[s].indexOf(t);
+      const done=!!checks[s][i];
+      h+=`<tr style="background:${t.r&&!done?'#fff5f5':''}">
+        <td style="border:1px solid #333;padding:4px 5px;text-align:center;font-weight:700;white-space:nowrap">${t.t||''}</td>
+        <td style="border:1px solid #333;padding:4px 5px">${t.k}${t.s?`<br><span style="font-size:10px;color:var(--warn)">${t.s}</span>`:''}${t.r&&!done?`<br><span style="font-size:10px;color:red;font-weight:800">⚠️未完了</span>`:''}</td>
+        <td style="border:1px solid #333;padding:4px 5px;text-align:center;font-size:15px">${done?'✅':'☐'}</td>
+        <td style="border:1px solid #333;padding:4px 5px">${gv(s+'-m-'+i)}</td>
+        <td style="border:1px solid #333;padding:4px 5px">${gv(s+'-bk-'+i)}</td>
+      </tr>`;
+    });
+    h+='</tbody></table></div>';
+    if(s==='night'){
+      h+=`<div style="background:var(--nightL);border:1.5px solid var(--night);border-radius:8px;padding:9px;margin-bottom:8px;font-size:12px">
+        <b style="color:var(--night)">🌙 23:45 巡回</b>　外：${pv2(gv('po'))}　二階：${pv2(gv('p2'))}　一階：${pv2(gv('p1'))}
+        ${gv('pmemo')?`<br>詳細：${gv('pmemo')}`:''}
+      </div>`;
+    }
+    h+=`<p style="font-size:12px;margin-bottom:3px"><b>特記：</b>${gv(s+'-tokki')||'なし'}</p>`;
+    h+=`<p style="font-size:12px;margin-bottom:11px"><b>申し送り：</b>${gv(s+'-handover')||'なし'}</p>`;
+  });
+  document.getElementById('prev').innerHTML=h;
+  const url=window.location.href.split('?')[0]+'?date='+date;
+  document.getElementById('surl').textContent=url;
+}
+</script>
+</body>
+</html>
